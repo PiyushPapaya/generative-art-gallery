@@ -10,6 +10,34 @@
 
 ---
 
+## Design Direction (read before any UI task)
+
+The chrome around the canvas follows a **high-end agency** aesthetic (skills:
+`high-end-visual-design` + `emil-design-eng`). The art is the loudest thing on the
+page; the UI is a quiet, expensive-feeling frame around it. Non-negotiables, baked
+into the CSS in Task 6 and enforced by the polish tasks (11–14):
+
+- **No generic defaults.** Banned fonts (Inter, Roboto, Arial, Open Sans,
+  Helvetica), generic 1px gray borders, and harsh dark drop-shadows. Use the
+  premium pairing **Space Grotesk** (display) + **Plus Jakarta Sans** (UI text).
+- **Double-bezel containers.** Canvas, control panel, and thumbnails sit in a
+  nested "outer shell + inner core" with concentric radii and a hairline +
+  inset highlight — like glass set in a machined tray. Never a flat card.
+- **emil-design-eng motion law.** Every transition names exact properties (never
+  `transition: all`), uses custom curves (`--ease-out: cubic-bezier(0.23,1,0.32,1)`,
+  never `ease-in`), stays under ~250ms for UI, and adds `scale(0.97)` on `:active`
+  for pressable elements. Animate only `transform`/`opacity`. Nothing animates
+  from `scale(0)`. Hover effects are gated behind
+  `@media (hover: hover) and (pointer: fine)`, and everything respects
+  `prefers-reduced-motion`.
+- **Macro whitespace + eyebrow tags.** Sections breathe; the H1 is preceded by a
+  small pill eyebrow.
+
+These rules are why Task 6 ships a full design-token system rather than ad-hoc
+styles, and why Tasks 11–14 exist as explicit skill-driven passes.
+
+---
+
 ## File Structure
 
 ```
@@ -460,6 +488,11 @@ export class FlowField {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Generative Art Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script
     src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"
@@ -516,59 +549,218 @@ git commit -m "feat: deterministic flow-field renderer with first canvas output"
 
 ---
 
-## Task 6: Controls — sliders, palette dropdown, seed display, randomize
+## Task 6: Premium control panel + design-system foundation
+
+This task establishes the full high-end-agency look (see **Design Direction**
+above): design tokens, the premium font pairing, double-bezel containers, and
+emil-design-eng motion defaults — all in vanilla CSS. Later UI tasks reuse these
+tokens; the polish tasks (11–14) refine on top of this foundation.
 
 **Files:**
 - Modify: `src/app.js` (add control building + live re-render)
 - Create: `style.css`
-- Modify: `index.html` (add controls container)
+- Modify: `index.html` (premium markup: eyebrow, lede, double-bezel canvas, controls)
 
-- [ ] **Step 1: Add the controls container to `index.html`**
-
-Replace the `<main>` block with:
+- [ ] **Step 1: Replace the `<main>` block in `index.html` with the premium markup**
 
 ```html
   <main>
-    <h1>Generative Art Gallery</h1>
-    <div class="stage">
-      <div id="canvas-holder"></div>
+    <span class="eyebrow reveal reveal-1">Generative · p5.js · seeded</span>
+    <h1 class="reveal reveal-1">Generative Art Gallery</h1>
+    <p class="lede reveal reveal-2">
+      Drag the sliders, roll a seed, share the link. Every image is a pure
+      function of its seed — the URL regenerates it exactly, anywhere.
+    </p>
+    <div class="stage reveal reveal-3">
+      <div class="canvas-shell">
+        <div id="canvas-holder"></div>
+      </div>
       <aside id="controls"></aside>
     </div>
   </main>
 ```
 
-- [ ] **Step 2: Create `style.css`**
+- [ ] **Step 2: Create `style.css` (design tokens + high-end-agency styling)**
 
 ```css
-:root { color-scheme: dark; }
+/* ===== Design tokens — high-end-visual-design + emil-design-eng ===== */
+:root {
+  color-scheme: dark;
+
+  /* Palette: deep OLED base, restrained so the ART is the loud thing */
+  --bg:         #050506;
+  --surface:    #0d0d11;
+  --surface-2:  #15151b;
+  --hairline:   rgba(255, 255, 255, 0.08);
+  --hairline-2: rgba(255, 255, 255, 0.14);
+  --text:       #f2f2f4;
+  --text-dim:   #9a9aa6;
+  --accent:     #b7e4c7;
+  --inset-hi:   inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Spacing scale (4px base) */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  /* Concentric radii: outer shell vs inner core */
+  --r-shell: 24px;
+  --r-core:  16px;
+  --r-pill:  999px;
+
+  /* Motion — emil custom curves (built-ins are too weak); never ease-in */
+  --ease-out:    cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press:   140ms;
+  --dur-ui:      200ms;
+}
+
 * { box-sizing: border-box; }
+
 body {
-  margin: 0; background: #0a0a0c; color: #e7e7ea;
-  font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  margin: 0;
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(900px 520px at 82% -12%, rgba(155, 93, 229, 0.10), transparent 60%),
+    radial-gradient(720px 520px at -5% 110%, rgba(0, 187, 249, 0.08), transparent 55%),
+    var(--bg);
 }
-main { max-width: 1100px; margin: 0 auto; padding: 24px; }
-h1 { font-weight: 600; letter-spacing: -0.01em; }
-.stage { display: flex; gap: 24px; align-items: flex-start; }
-#canvas-holder { flex: 1 1 auto; min-width: 0; line-height: 0; }
-#canvas-holder canvas { width: 100%; height: auto; border-radius: 8px; }
+
+main { max-width: 1180px; margin: 0 auto; padding: var(--s-8) var(--s-5); }
+
+/* Eyebrow + display heading */
+.eyebrow {
+  display: inline-block;
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--text-dim);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  padding: 5px 12px; margin-bottom: var(--s-4);
+}
+h1 {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 600; letter-spacing: -0.02em; line-height: 1.02;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  margin: 0 0 var(--s-3);
+}
+.lede { color: var(--text-dim); max-width: 60ch; margin: 0 0 var(--s-7); }
+
+/* Actions bar (share/export buttons land here in Tasks 7–8) */
+.actions { display: flex; gap: var(--s-3); align-items: center; margin-bottom: var(--s-5); }
+#share-status { font-size: 12px; color: var(--accent); }
+
+/* Stage: canvas + controls */
+.stage { display: grid; grid-template-columns: 1fr 300px; gap: var(--s-6); align-items: start; }
+
+/* Double-bezel: outer shell + inner core, concentric radii */
+.canvas-shell {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-shell);
+  padding: var(--s-2);
+  box-shadow: var(--inset-hi), 0 30px 60px -30px rgba(0, 0, 0, 0.85);
+}
+#canvas-holder { line-height: 0; border-radius: var(--r-core); overflow: hidden; }
+#canvas-holder canvas { width: 100%; height: auto; display: block; }
+
 #controls {
-  flex: 0 0 240px; display: flex; flex-direction: column; gap: 16px;
-  background: #131318; padding: 16px; border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-shell);
+  padding: var(--s-5);
+  display: flex; flex-direction: column; gap: var(--s-5);
+  box-shadow: var(--inset-hi);
 }
-.ctl { display: flex; flex-direction: column; gap: 4px; }
-.ctl label { font-size: 12px; color: #a9a9b2; display: flex; justify-content: space-between; }
-.ctl input[type=range] { width: 100%; }
-.ctl select, .btn {
-  width: 100%; padding: 8px; border-radius: 6px;
-  background: #1d1d24; color: #e7e7ea; border: 1px solid #2c2c36;
+
+.ctl { display: flex; flex-direction: column; gap: var(--s-2); }
+.ctl label {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim);
 }
-.btn { cursor: pointer; font-weight: 600; }
-.btn:hover { background: #262630; }
-.seed-row { display: flex; gap: 8px; align-items: center; }
-.seed-row code { flex: 1; background: #1d1d24; padding: 6px 8px; border-radius: 6px; }
-@media (max-width: 720px) {
-  .stage { flex-direction: column; }
-  #controls { flex-basis: auto; width: 100%; }
+.ctl label .val { font-variant-numeric: tabular-nums; color: var(--text); }
+
+/* Range slider — custom track + thumb with press feedback */
+input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 4px; border-radius: var(--r-pill);
+  background: var(--surface-2); outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--text); border: none; cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+input[type=range]::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--text); border: none; cursor: pointer;
+}
+input[type=range]:active::-webkit-slider-thumb { transform: scale(0.92); }
+@media (hover: hover) and (pointer: fine) {
+  input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.12); }
+}
+
+/* Select + buttons */
+select, .btn {
+  font: inherit; color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: 12px; padding: 10px 12px; width: 100%;
+}
+.btn {
+  cursor: pointer; font-weight: 600; width: auto;
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  transition: transform var(--dur-press) var(--ease-out),
+              background var(--dur-ui) var(--ease-out),
+              border-color var(--dur-ui) var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { background: var(--surface); border-color: var(--hairline-2); }
+}
+
+/* Button-in-button trailing icon (used by Share in Task 7) */
+.btn .icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  transition: transform var(--dur-ui) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover .icon { transform: translateX(2px) translateY(-1px); }
+}
+
+/* Seed row */
+.seed-row { display: flex; gap: var(--s-2); align-items: center; }
+.seed-row code {
+  flex: 1; font-variant-numeric: tabular-nums;
+  background: var(--surface-2); border: 1px solid var(--hairline);
+  padding: 8px 10px; border-radius: 10px;
+}
+
+/* Entrance: gentle staggered fade-up (decorative, transform/opacity only) */
+@keyframes fade-up { to { opacity: 1; transform: none; } }
+.reveal { opacity: 0; transform: translateY(12px); animation: fade-up 600ms var(--ease-out) forwards; }
+.reveal-1 { animation-delay: 60ms; }
+.reveal-2 { animation-delay: 120ms; }
+.reveal-3 { animation-delay: 180ms; }
+
+/* Responsive: collapse to single column */
+@media (max-width: 820px) {
+  main { padding: var(--s-6) var(--s-4); }
+  .stage { grid-template-columns: 1fr; }
+}
+
+/* Accessibility: respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal { opacity: 1; transform: none; }
 }
 ```
 
@@ -596,6 +788,7 @@ function makeSlider(name, spec) {
   const label = document.createElement('label');
   const text = document.createElement('span');
   const val = document.createElement('span');
+  val.className = 'val';
   text.textContent = name;
   label.append(text, val);
   const input = document.createElement('input');
@@ -720,21 +913,18 @@ git commit -m "feat: live control panel (sliders, palette, seed, randomize)"
 
 - [ ] **Step 1: Add an actions bar to `index.html`**
 
-Add directly below the `<h1>`:
+Add it directly above the `<div class="stage ...">` (so it sits between the lede
+and the canvas). The Share button uses the button-in-button trailing-icon pattern;
+`.actions` and `#share-status` are already styled by the design system in Task 6.
 
 ```html
-    <div class="actions">
-      <button id="share-btn" class="btn">Share</button>
-      <span id="share-status"></span>
+    <div class="actions reveal reveal-3">
+      <button id="share-btn" class="btn">
+        Share
+        <span class="icon" aria-hidden="true">↗</span>
+      </button>
+      <span id="share-status" role="status" aria-live="polite"></span>
     </div>
-```
-
-And add to `style.css`:
-
-```css
-.actions { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
-.actions .btn { width: auto; }
-#share-status { font-size: 12px; color: #6ee7b7; }
 ```
 
 - [ ] **Step 2: Wire URL read/write and the share button in `src/app.js`**
@@ -865,19 +1055,35 @@ git commit -m "feat: export current frame as PNG"
       </section>
 ```
 
-- [ ] **Step 2: Add gallery styles to `style.css`**
+- [ ] **Step 2: Add gallery styles to `style.css`** (uses the Task 6 tokens; double-bezel thumbnails with a lift-on-hover)
 
 ```css
-.gallery { margin-top: 28px; }
-.gallery h2 { font-size: 16px; font-weight: 600; }
-#gallery-strip {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 12px;
+.gallery { margin-top: var(--s-8); }
+.gallery h2 {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 600; letter-spacing: -0.01em; font-size: 1.25rem;
+  margin: 0 0 var(--s-4);
 }
-.thumb { cursor: pointer; border: 1px solid #2c2c36; border-radius: 8px; overflow: hidden; background: #131318; }
-.thumb:hover { border-color: #6ee7b7; }
-.thumb img { display: block; width: 100%; height: auto; }
-.thumb span { display: block; padding: 6px 8px; font-size: 12px; color: #c9c9d2; }
+#gallery-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s-4);
+}
+.thumb {
+  cursor: pointer; background: var(--surface);
+  border: 1px solid var(--hairline); border-radius: 16px; padding: var(--s-1);
+  font: inherit; text-align: left; width: 100%; display: block;
+  transition: transform var(--dur-ui) var(--ease-out),
+              border-color var(--dur-ui) var(--ease-out);
+}
+.thumb .frame { border-radius: 12px; overflow: hidden; line-height: 0; }
+.thumb img { display: block; width: 100%; height: auto; transition: transform 400ms var(--ease-out); }
+.thumb span { display: block; padding: 8px 6px 4px; font-size: 12px; color: var(--text-dim); }
+.thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .thumb:hover { transform: translateY(-3px); border-color: var(--hairline-2); }
+  .thumb:hover img { transform: scale(1.04); }
+}
 ```
 
 - [ ] **Step 3: Implement `src/gallery.js`**
@@ -901,14 +1107,19 @@ export function initGallery(p, onLoad) {
     const field = new FlowField(g, params);
     field.runToEnd();
 
-    const card = document.createElement('div');
+    const card = document.createElement('button');
     card.className = 'thumb';
+    card.type = 'button';
+    card.setAttribute('aria-label', `Load preset ${preset.title}`);
+    const frame = document.createElement('div');
+    frame.className = 'frame';
     const img = document.createElement('img');
     img.src = g.elt.toDataURL('image/png');
     img.alt = preset.title;
+    frame.append(img);
     const label = document.createElement('span');
     label.textContent = preset.title;
-    card.append(img, label);
+    card.append(frame, label);
     card.addEventListener('click', () => onLoad(params));
     strip.append(card);
 
@@ -978,7 +1189,7 @@ Add a `p.windowResized` handler inside the `sketch` function (alongside `p.setup
 Run: `npx --yes serve -l 8000 .` then open `http://localhost:8000`.
 Expected:
 1. Visit `http://localhost:8000/#s=abc&pc=garbage` → renders the default-ish art, no crash, controls show valid clamped values.
-2. Resize the window narrow (<720px) → controls stack below the canvas; canvas shrinks to fit and re-renders.
+2. Resize the window narrow (<820px) → controls stack below the canvas; canvas shrinks to fit and re-renders.
 
 - [ ] **Step 4: Commit**
 
@@ -989,7 +1200,136 @@ git commit -m "feat: responsive canvas resize and confirmed bad-hash fallback"
 
 ---
 
-## Task 11: README with seeded images + deploy
+## Design-Polish Phase (Tasks 11–14)
+
+Tasks 1–10 produce a fully working explorer. Tasks 11–14 are **skill-driven design
+passes** that take it from "works" to "feels expensive." Run them in this order
+(structure → interaction → audit), each as its own commit. Each pass invokes a
+real skill and then applies concrete, scoped changes — no free-form restyling.
+
+The base directory holds the skills; invoke them via the Skill tool by name.
+Because the design tokens and motion law already live in `style.css` (Task 6),
+these passes mostly *tune and extend* — they should not rewrite the foundation.
+
+---
+
+## Task 11: Typography + layout pass (skills: `typeset`, `layout`)
+
+**Goal:** Tighten type hierarchy and spatial rhythm against the design tokens.
+
+**Files:**
+- Modify: `style.css`
+- Modify: `index.html` (only if hierarchy needs a structural tweak)
+
+- [ ] **Step 1: Invoke the `typeset` skill** with target "the Generative Art Gallery page (index.html + style.css)". Apply its findings, constrained to:
+  - Confirm the Space Grotesk (display) / Plus Jakarta Sans (UI) pairing reads intentionally; no banned fonts creep in.
+  - A clear modular scale: H1 `clamp(2rem,4vw,3.25rem)`, H2 `1.25rem`, body `0.95–1rem`, labels `11px` uppercase. Sizes must not be muddy (no 14/15/16 cluster).
+  - Body/lede line length 45–75 chars (`max-width: 60ch` already set — verify), comfortable line-height.
+
+- [ ] **Step 2: Invoke the `layout` skill** with the same target. Apply findings, constrained to:
+  - Spacing uses only the `--s-*` scale (no stray px values).
+  - Squint test: canvas is clearly dominant, controls secondary, gallery tertiary.
+  - Generous section rhythm (the `--s-7`/`--s-8` gaps between lede, stage, gallery).
+
+- [ ] **Step 3: Verify in the browser**
+
+Run: `npx --yes serve -l 8000 .` Expected: hierarchy reads at a glance; spacing feels rhythmic, not uniform; nothing cramped. Compare against the `typeset`/`layout` checklists.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add style.css index.html
+git commit -m "style: typography and layout polish pass (typeset + layout)"
+```
+
+---
+
+## Task 12: Micro-interactions pass (skills: `animate`, `delight`)
+
+**Goal:** Add purposeful motion and one or two moments of joy — without violating
+the emil-design-eng motion law already encoded in the tokens.
+
+**Files:**
+- Modify: `style.css`
+- Modify: `src/app.js` (only for behavior that CSS can't express, e.g. the "copied!" feedback timing)
+
+- [ ] **Step 1: Invoke the `animate` skill** with target "the explorer UI". Apply findings, constrained to:
+  - Hero moment = the staggered `.reveal` entrance already scaffolded; verify it feels choreographed (60/120/180ms).
+  - Feedback layer: button `:active` scale (already present), slider thumb press, thumbnail lift — confirm all use `--ease-out` and ≤250ms.
+  - **Do not** animate keyboard/rapid actions; respect `prefers-reduced-motion` (already handled globally).
+
+- [ ] **Step 2: Invoke the `delight` skill** with the same target. Add at most **two** subtle touches, e.g.:
+  - The Share `↗` icon nudging on hover (already scaffolded) + a brief scale "pop" on the "copied!" status text.
+  - A gentle one-shot shimmer/scale on a freshly randomized seed value. Keep each under ~1s, skippable, non-blocking.
+
+- [ ] **Step 3: Verify in the browser**
+
+Run: `npx --yes serve -l 8000 .` Expected: interactions feel responsive and alive; no motion on reduced-motion; nothing janky (transform/opacity only). Slow-motion check (DevTools animations panel) shows clean easing.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add style.css src/app.js
+git commit -m "style: purposeful micro-interactions and delight (animate + delight)"
+```
+
+---
+
+## Task 13: Invisible-details review (skill: `emil-design-eng`)
+
+**Goal:** Run Emil Kowalski's review on the final interaction code and fix every
+row it produces.
+
+**Files:**
+- Modify: `style.css`, `src/app.js` (as the review dictates)
+
+- [ ] **Step 1: Invoke the `emil-design-eng` skill** and ask it to review `style.css` + `src/app.js`. It returns a `| Before | After | Why |` table.
+
+- [ ] **Step 2: Apply every actionable row.** Expected fixes to confirm are already satisfied (no `transition: all`; no `ease-in`; no `scale(0)` entries; `:active` scale on pressables; hover gated by media query; durations <300ms). Fix any the review newly surfaces.
+
+- [ ] **Step 3: Verify in the browser**
+
+Run: `npx --yes serve -l 8000 .` Expected: every pressable gives instant feedback; transitions name exact properties; nothing appears "from nothing." No regressions.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add style.css src/app.js
+git commit -m "style: invisible-details polish (emil-design-eng review)"
+```
+
+---
+
+## Task 14: Technical audit + final polish (skills: `audit`, `polish`)
+
+**Goal:** Catch measurable a11y/perf/consistency issues, then a meticulous final
+micro-detail pass before ship.
+
+**Files:**
+- Modify: any of `index.html`, `style.css`, `src/*.js` per findings
+
+- [ ] **Step 1: Invoke the `audit` skill** with target "the whole page". It produces a P0–P3 scored report across a11y, performance, theming, responsive, anti-patterns. Capture the report.
+
+- [ ] **Step 2: Fix all P0/P1 items.** Likely focus areas for this project:
+  - A11y: focus-visible rings on all controls (present — verify), `aria-label`s on icon-only/thumbnail buttons (present — verify), color contrast of `--text-dim` on `--surface` ≥ 4.5:1, slider `aria` and keyboard operability.
+  - Performance: confirm only `transform`/`opacity` animate; thumbnails render once and free their buffers (already in `gallery.js`).
+
+- [ ] **Step 3: Invoke the `polish` skill** with quality bar "flagship". Apply its final micro-detail fixes (alignment to the spacing scale, consistent radii, optical centering of the `↗` icon, hover/focus/disabled state coverage).
+
+- [ ] **Step 4: Verify in the browser**
+
+Run: `npx --yes serve -l 8000 .` Expected: keyboard-only navigation works end to end; no console warnings; the page reads as a polished, cohesive product on desktop and narrow mobile.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add index.html style.css src
+git commit -m "chore: technical audit fixes and final polish (audit + polish)"
+```
+
+---
+
+## Task 15: README with seeded images + deploy
 
 **Files:**
 - Create: `README.md`
@@ -1070,6 +1410,6 @@ git commit -m "docs: README with seeded showcase images and deploy instructions"
 ## Self-Review Notes (for the implementer)
 
 - **Determinism check (do this once after Task 9):** load any gallery preset, export a PNG, reload the page with the same hash, export again — the two PNGs should be identical. If they differ, something in the draw path is reading non-seeded state (search `sketch.js` / `app.js` for `Date`, `Math.random`, or unseeded `random()`).
-- **Spec coverage:** seeded determinism (Task 5), 5 sliders + seed + randomize (Task 6), shareable URLs (Task 7), PNG export (Task 8), 12-preset gallery with cached thumbnails (Task 9), bad-hash fallback + responsive (Task 10), seeded README + deploy (Task 11). Layer 3 (extra algorithms) intentionally excluded.
+- **Spec coverage:** seeded determinism (Task 5), 5 sliders + seed + randomize (Task 6, which also lays the high-end-agency design-token foundation), shareable URLs (Task 7), PNG export (Task 8), 12-preset gallery with cached thumbnails (Task 9), bad-hash fallback + responsive (Task 10), design-polish phase — typography/layout, micro-interactions/delight, emil-design-eng review, audit/polish (Tasks 11–14), seeded README + deploy (Task 15). Layer 3 (extra algorithms) intentionally excluded.
 - **Type consistency:** `clampParams`, `encodeParams`, `decodeParams`, `defaultParams`, `randomSeedValue`, `PARAM_SCHEMA`, `SEED` (params.js); `PALETTES`, `getPalette` (palettes.js); `PRESETS` (presets.js); `FlowField` with `setParams`/`reset`/`step`/`runToEnd`/`done` + `MAX_STEPS` (sketch.js); `initGallery` (gallery.js) — names are used consistently across all tasks.
 ```
