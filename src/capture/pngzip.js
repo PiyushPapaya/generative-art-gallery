@@ -1,9 +1,11 @@
 // src/capture/pngzip.js
-// Export an animation as a ZIP of numbered PNG frames using fflate
-// (lazy-loaded ESM from CDN). For external tooling / power users.
+// Export an animation as a ZIP of numbered PNG frames using fflate. The zip
+// library is vendored locally (vendor/fflate.js) and lazy-loaded on first use,
+// so there is no runtime third-party CDN fetch (supply-chain safe) and it works
+// offline. For external tooling / power users.
 import { MAX_ZIP_FRAMES, planFrames } from './plan.js';
 
-const FFLATE_URL = 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/+esm';
+const FFLATE_URL = new URL('../../vendor/fflate.js', import.meta.url).href;
 
 // Read a canvas as PNG bytes (Uint8Array).
 function canvasToPngBytes(canvasEl) {

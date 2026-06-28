@@ -1,10 +1,11 @@
 // src/capture/gif.js
-// Animated GIF export using gifenc (lazy-loaded ESM from CDN so it costs
-// nothing until first use). Frames come from a renderFrame callback that
-// draws frame i into a canvas we then read pixels from.
+// Animated GIF export using gifenc. The encoder is vendored locally
+// (vendor/gifenc.js) and lazy-loaded on first use, so there is no runtime
+// third-party CDN fetch (supply-chain safe) and it works offline. Frames come
+// from a renderFrame callback that draws frame i into a canvas we read pixels from.
 import { MAX_GIF_FRAMES, MAX_GIF_DIM, planFrames, clampCaptureDim } from './plan.js';
 
-const GIFENC_URL = 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm';
+const GIFENC_URL = new URL('../../vendor/gifenc.js', import.meta.url).href;
 
 export function gifSupported() {
   return typeof OffscreenCanvas !== 'undefined' || typeof document !== 'undefined';
