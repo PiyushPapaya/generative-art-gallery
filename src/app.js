@@ -1,6 +1,7 @@
 // src/app.js
 import {
-  defaultParams, clampParams, PARAM_SCHEMA, SEED, randomSeedValue,
+  defaultParams, clampParams, decodeParams, encodeParams,
+  PARAM_SCHEMA, SEED, randomSeedValue,
 } from './params.js';
 import { PALETTES } from './palettes.js';
 import { FlowField } from './sketch.js';
@@ -8,9 +9,29 @@ import { FlowField } from './sketch.js';
 const state = { params: defaultParams(), field: null, p: null };
 const inputs = {}; // name -> DOM element
 
+function writeUrl() {
+  history.replaceState(null, '', encodeParams(state.params));
+}
+
 function restart() {
+  writeUrl();
   state.field.setParams(state.params);
   state.p.loop();
+}
+
+function wireShare() {
+  const btn = document.getElementById('share-btn');
+  const status = document.getElementById('share-status');
+  btn.addEventListener('click', async () => {
+    writeUrl();
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      status.textContent = 'copied!';
+    } catch {
+      status.textContent = 'copy this URL from the address bar';
+    }
+    setTimeout(() => { status.textContent = ''; }, 2000);
+  });
 }
 
 function makeSlider(name, spec) {
@@ -108,10 +129,13 @@ const sketch = (p) => {
     const size = Math.min(holder.clientWidth || 600, 800);
     p.createCanvas(size, size).parent(holder);
     state.p = p;
-    state.params = clampParams(state.params);
+    state.params = window.location.hash
+      ? decodeParams(window.location.hash)
+      : defaultParams();
     state.field = new FlowField(p, state.params);
     buildControls();
     syncControls();
+    wireShare();
   };
   p.draw = () => {
     if (state.field.done) { p.noLoop(); return; }
