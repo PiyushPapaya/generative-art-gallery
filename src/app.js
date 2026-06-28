@@ -9,6 +9,7 @@ import { initGallery } from './gallery.js';
 import { GENERATORS } from './generators/index.js';
 import { MOTION_MODES } from './motion.js';
 import { recordWebM, webmSupported, downloadBlob } from './capture/webm.js';
+import { exportGif } from './capture/gif.js';
 import { SIZE_PRESETS, clampSize } from './export.js';
 
 const state = { params: defaultParams(), engine: null, p: null };
@@ -74,6 +75,8 @@ function wireExportPanel() {
       state.p.saveCanvas(g, `flowfield-${state.params.seed}-${w}x${h}`, 'png');
       g.remove();
       progress.textContent = 'Saved';
+    } else if (format === 'gif') {
+      await runGifExport(w, h, progress);
     } else {
       await runWebMExport(w, h, progress);
     }
@@ -108,6 +111,25 @@ async function runWebMExport(w, h, progress) {
     downloadBlob(blob, `flowfield-${state.params.seed}.webm`);
     state.p.loop();
   }
+}
+
+async function runGifExport(w, h, progress) {
+  progress.textContent = 'Encoding GIF…';
+  const loopFrames = state.engine.loopLength();
+  const seekable = state.engine.motion.seekable && loopFrames > 0;
+  if (!seekable) state.p.noLoop();
+  const blob = await exportGif({
+    p: state.p, params: state.params, generatorId: state.params.generator,
+    seekable, loopFrames,
+    renderFrame: (field, tmp, i) => {
+      if (seekable) state.engine.motion.renderFrame(tmp, i);
+      else { field.fade?.(state.params.fadeAmount); field.step(); }
+    },
+    width: w, height: h, fps: 20,
+    onProgress: (x) => { progress.textContent = `Encoding GIF ${Math.round(x * 100)}%`; },
+  });
+  if (!seekable) state.p.loop();
+  downloadBlob(blob, `flowfield-${state.params.seed}.gif`);
 }
 
 function wireFullscreen() {
