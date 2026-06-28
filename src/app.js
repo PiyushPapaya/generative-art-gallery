@@ -5,6 +5,7 @@ import {
 } from './params.js';
 import { PALETTES } from './palettes.js';
 import { FlowField } from './sketch.js';
+import { initGallery } from './gallery.js';
 
 const state = { params: defaultParams(), field: null, p: null };
 const inputs = {}; // name -> DOM element
@@ -143,6 +144,11 @@ const sketch = (p) => {
     syncControls();
     wireShare();
     wireExport();
+    initGallery(p, (params) => {
+      state.params = params;
+      syncControls();
+      restart();
+    });
   };
   p.draw = () => {
     if (state.field.done) { p.noLoop(); return; }
