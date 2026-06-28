@@ -11,9 +11,24 @@ export const PARAM_SCHEMA = {
   paletteId:     { key: 'pal', min: 0,     max: 9999, default: 0,     int: true  },
 };
 
+export const MOTION_IDS = ['still', 'flow', 'replay', 'breathe', 'parallax'];
+export const GENERATOR_IDS = ['flow']; // Phase 3 adds 'voronoi'
+
+export const ENUM_SCHEMA = {
+  generator: { key: 'g', values: GENERATOR_IDS, default: 'flow' },
+  motion:    { key: 'm', values: MOTION_IDS,    default: 'still' },
+};
+
+export const MOTION_SCHEMA = {
+  fadeAmount:   { key: 'fa', min: 1,     max: 40,   default: 8,     int: true  },
+  breatheSpeed: { key: 'bs', min: 0.001, max: 0.02, default: 0.004, int: false },
+};
+
 export function defaultParams() {
   const p = { seed: SEED.default };
   for (const name in PARAM_SCHEMA) p[name] = PARAM_SCHEMA[name].default;
+  for (const name in MOTION_SCHEMA) p[name] = MOTION_SCHEMA[name].default;
+  for (const name in ENUM_SCHEMA) p[name] = ENUM_SCHEMA[name].default;
   return p;
 }
 
@@ -26,9 +41,15 @@ function clampOne(value, spec) {
   return v;
 }
 
+function clampEnum(value, spec) {
+  return spec.values.includes(value) ? value : spec.default;
+}
+
 export function clampParams(p) {
   const out = { seed: clampOne(p.seed, SEED) };
   for (const name in PARAM_SCHEMA) out[name] = clampOne(p[name], PARAM_SCHEMA[name]);
+  for (const name in MOTION_SCHEMA) out[name] = clampOne(p[name], MOTION_SCHEMA[name]);
+  for (const name in ENUM_SCHEMA) out[name] = clampEnum(p[name], ENUM_SCHEMA[name]);
   return out;
 }
 
@@ -36,6 +57,8 @@ export function encodeParams(p) {
   const c = clampParams(p);
   const parts = [`${SEED.key}=${c.seed}`];
   for (const name in PARAM_SCHEMA) parts.push(`${PARAM_SCHEMA[name].key}=${c[name]}`);
+  for (const name in MOTION_SCHEMA) parts.push(`${MOTION_SCHEMA[name].key}=${c[name]}`);
+  for (const name in ENUM_SCHEMA) parts.push(`${ENUM_SCHEMA[name].key}=${c[name]}`);
   return '#' + parts.join('&');
 }
 
@@ -48,6 +71,8 @@ export function decodeParams(hash) {
   }
   const merged = { seed: map[SEED.key] };
   for (const name in PARAM_SCHEMA) merged[name] = map[PARAM_SCHEMA[name].key];
+  for (const name in MOTION_SCHEMA) merged[name] = map[MOTION_SCHEMA[name].key];
+  for (const name in ENUM_SCHEMA) merged[name] = map[ENUM_SCHEMA[name].key];
   return clampParams(merged); // fills NaN/missing with defaults
 }
 

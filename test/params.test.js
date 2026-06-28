@@ -40,3 +40,24 @@ test('randomSeedValue returns an integer in range', () => {
     assert.ok(Number.isInteger(s) && s >= 0 && s <= 999999);
   }
 });
+
+test('new motion/generator params round-trip through encode/decode', () => {
+  const p = { ...defaultParams(), motion: 'breathe', generator: 'flow', fadeAmount: 20, breatheSpeed: 0.01 };
+  const out = decodeParams(encodeParams(p));
+  assert.equal(out.motion, 'breathe');
+  assert.equal(out.generator, 'flow');
+  assert.equal(out.fadeAmount, 20);
+  assert.equal(out.breatheSpeed, 0.01);
+});
+
+test('old URL without m/g decodes to still/flow defaults', () => {
+  const legacy = '#s=42&pc=2000&ns=0.006&ss=2&to=12&pal=0';
+  const out = decodeParams(legacy);
+  assert.equal(out.motion, 'still');
+  assert.equal(out.generator, 'flow');
+});
+
+test('motion clamps unknown values to still', () => {
+  const out = decodeParams('#s=42&m=nonsense');
+  assert.equal(out.motion, 'still');
+});

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRESETS } from '../src/presets.js';
-import { clampParams } from '../src/params.js';
+import { clampParams, defaultParams } from '../src/params.js';
 import { PALETTES } from '../src/palettes.js';
 
 test('there are exactly 12 presets, each with a title', () => {
@@ -12,7 +12,7 @@ test('there are exactly 12 presets, each with a title', () => {
 
 test('every preset is already within valid param ranges', () => {
   for (const p of PRESETS) {
-    const full = { seed: p.seed, ...p.params };
+    const full = { ...defaultParams(), seed: p.seed, ...p.params };
     // If a preset were out of range, clampParams would change it.
     assert.deepEqual(clampParams(full), full, `preset "${p.title}" is out of range`);
   }
