@@ -35,7 +35,11 @@ body {
   margin: 0;
   color: var(--text);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1rem;          /* 16px base — never below */
+  line-height: 1.6;         /* comfortable for light-on-dark body text */
+  letter-spacing: -0.005em; /* Jakarta Sans reads a touch tight at body size */
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   background:
     radial-gradient(900px 520px at 82% -12%, rgba(155, 93, 229, 0.10), transparent 60%),
     radial-gradient(720px 520px at -5% 110%, rgba(0, 187, 249, 0.08), transparent 55%),
@@ -55,11 +59,19 @@ main { max-width: 1180px; margin: 0 auto; padding: var(--s-8) var(--s-5); }
 }
 h1 {
   font-family: 'Space Grotesk', system-ui, sans-serif;
-  font-weight: 600; letter-spacing: -0.02em; line-height: 1.02;
+  font-weight: 600; letter-spacing: -0.02em; line-height: 1.04;
   font-size: clamp(2rem, 4vw, 3.25rem);
   margin: 0 0 var(--s-3);
+  text-wrap: balance; /* avoid orphan words across the display wrap */
 }
-.lede { color: var(--text-dim); max-width: 60ch; margin: 0 0 var(--s-7); }
+.lede {
+  color: var(--text-dim);
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  line-height: 1.65;
+  max-width: 58ch;          /* keeps measure in the 45–75ch sweet spot */
+  margin: 0 0 var(--s-7);
+  text-wrap: pretty;
+}
 
 /* Actions bar (share/export buttons land here in Tasks 7–8) */
 .actions { display: flex; gap: var(--s-3); align-items: center; margin-bottom: var(--s-5); }
