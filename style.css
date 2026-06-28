@@ -125,6 +125,7 @@ input[type=range]::-moz-range-thumb {
   background: var(--text); border: none; cursor: pointer;
 }
 input[type=range]:active::-webkit-slider-thumb { transform: scale(0.92); }
+input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 @media (hover: hover) and (pointer: fine) {
   input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.12); }
 }
@@ -136,6 +137,8 @@ select, .btn {
   border: 1px solid var(--hairline);
   border-radius: 12px; padding: 10px 12px; width: 100%;
 }
+select { cursor: pointer; }
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn {
   cursor: pointer; font-weight: 600; width: auto;
   display: inline-flex; align-items: center; gap: var(--s-2);
@@ -181,7 +184,7 @@ select, .btn {
   45%  { transform: scale(1.06); }
   100% { transform: scale(1); }
 }
-.seed-row code.flash { animation: seed-flash 460ms var(--ease-out); }
+.seed-row code.flash { animation: seed-flash 380ms var(--ease-out); }
 
 /* Entrance: gentle staggered fade-up (decorative, transform/opacity only) */
 @keyframes fade-up { to { opacity: 1; transform: none; } }
@@ -210,7 +213,7 @@ select, .btn {
               border-color var(--dur-ui) var(--ease-out);
 }
 .thumb .frame { border-radius: 12px; overflow: hidden; line-height: 0; }
-.thumb img { display: block; width: 100%; height: auto; transition: transform 400ms var(--ease-out); }
+.thumb img { display: block; width: 100%; height: auto; transition: transform 260ms var(--ease-out); }
 .thumb span { display: block; padding: 8px 6px 4px; font-size: 12px; color: var(--text-dim); }
 .thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
