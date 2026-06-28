@@ -247,3 +247,14 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .export-panel label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .export-panel .custom-size { display: flex; align-items: center; gap: 6px; }
 .export-panel input[type="number"] { width: 86px; }
+
+.canvas-shell:fullscreen {
+  display: flex; align-items: center; justify-content: center;
+  width: 100vw; height: 100vh; background: #050506;
+}
+body.is-fullscreen #controls,
+body.is-fullscreen .actions,
+body.is-fullscreen .gallery,
+body.is-fullscreen h1,
+body.is-fullscreen .lede,
+body.is-fullscreen .eyebrow { display: none; }

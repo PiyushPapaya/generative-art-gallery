@@ -110,6 +110,33 @@ async function runWebMExport(w, h, progress) {
   }
 }
 
+function wireFullscreen() {
+  const btn = document.getElementById('fs-btn');
+  const shell = document.querySelector('.canvas-shell');
+  btn.addEventListener('click', async () => {
+    if (!document.fullscreenElement) {
+      await shell.requestFullscreen?.();
+    } else {
+      await document.exitFullscreen?.();
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+    state.p.windowResized?.();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'f' && e.target.tagName !== 'INPUT') btn.click();
+  });
+}
+
+// If the OS asks for reduced motion, start in 'still' unless the URL opted in.
+function applyReducedMotionDefault() {
+  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced && !window.location.hash.includes('m=')) {
+    state.params.motion = 'still';
+  }
+}
+
 function wireShare() {
   const btn = document.getElementById('share-btn');
   const status = document.getElementById('share-status');
@@ -276,12 +303,14 @@ const sketch = (p) => {
     state.params = window.location.hash
       ? decodeParams(window.location.hash)
       : defaultParams();
+    applyReducedMotionDefault();
     state.engine = new Renderer(p, state.params);
     buildControls();
     syncControls();
     wireShare();
     buildExportPanel();
     wireExportPanel();
+    wireFullscreen();
     initGallery(p, (params) => {
       state.params = params;
       syncControls();
@@ -293,9 +322,14 @@ const sketch = (p) => {
   };
   p.windowResized = () => {
     const holder = document.getElementById('canvas-holder');
-    const size = Math.min(holder.clientWidth || 600, 800);
+    let size;
+    if (document.fullscreenElement) {
+      size = Math.min(window.innerWidth, window.innerHeight);
+    } else {
+      size = Math.min(holder.clientWidth || 600, 800);
+    }
     p.resizeCanvas(size, size);
-    state.engine.setParams(state.params); // re-render at the new size
+    state.engine.setParams(state.params);
   };
 };
 
