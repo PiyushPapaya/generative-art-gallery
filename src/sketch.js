@@ -63,8 +63,11 @@ export class FlowField {
     this.steps++;
   }
 
-  runToEnd() {
+  // maxSteps lets cheap previews (e.g. gallery thumbnails) stop early.
+  // Omit it to run the full deterministic budget.
+  runToEnd(maxSteps = MAX_STEPS) {
     this.reset();
-    while (!this.done) this.step();
+    const limit = Math.min(maxSteps, MAX_STEPS);
+    while (this.steps < limit) this.step();
   }
 }
