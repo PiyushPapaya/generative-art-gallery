@@ -8,6 +8,7 @@ import { Renderer } from './engine.js';
 import { initGallery } from './gallery.js';
 import { GENERATORS } from './generators/index.js';
 import { MOTION_MODES } from './motion.js';
+import { recordWebM, webmSupported, downloadBlob } from './capture/webm.js';
 
 const state = { params: defaultParams(), engine: null, p: null };
 const inputs = {}; // name -> DOM element
@@ -35,6 +36,27 @@ function wireExport() {
     const g = state.engine.renderToSize(state.p.width, state.p.height);
     state.p.saveCanvas(g, `flowfield-${state.params.seed}`, 'png');
     g.remove();
+  });
+}
+
+function wireWebM() {
+  const btn = document.getElementById('webm-btn');
+  if (!webmSupported()) { btn.disabled = true; btn.textContent = 'WebM unsupported'; return; }
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    const canvas = state.p.canvas;
+    const loopFrames = state.engine.loopLength();
+    const seekable = state.engine.motion.seekable && loopFrames > 0;
+    state.p.noLoop();
+    const blob = await recordWebM(canvas, seekable
+      ? { fps: 30, totalFrames: loopFrames, driveFrame: (i) => state.engine.seek(i),
+          onProgress: (x) => { btn.textContent = `Capturing ${Math.round(x * 100)}%`; } }
+      : { fps: 30, durationMs: 5000,
+          onProgress: (x) => { btn.textContent = `Capturing ${Math.round(x * 100)}%`; } });
+    downloadBlob(blob, `flowfield-${state.params.seed}.webm`);
+    btn.textContent = 'Export WebM';
+    btn.disabled = false;
+    state.p.loop();
   });
 }
 
@@ -209,6 +231,7 @@ const sketch = (p) => {
     syncControls();
     wireShare();
     wireExport();
+    wireWebM();
     initGallery(p, (params) => {
       state.params = params;
       syncControls();
