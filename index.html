@@ -29,8 +29,7 @@
         Share
         <span class="icon" aria-hidden="true">↗</span>
       </button>
-      <button id="export-btn" class="btn">Export PNG</button>
-      <button id="webm-btn" class="btn">Export WebM</button>
+      <button id="export-btn" class="btn">Export…</button>
       <span id="share-status" role="status" aria-live="polite"></span>
     </div>
     <div class="stage reveal reveal-3">
@@ -38,6 +37,24 @@
         <div id="canvas-holder"></div>
       </div>
       <aside id="controls"></aside>
+    </div>
+    <div id="export-panel" class="export-panel" hidden>
+      <label>Format
+        <select id="export-format">
+          <option value="png">Image (PNG)</option>
+          <option value="webm">Animation (WebM)</option>
+        </select>
+      </label>
+      <label>Size
+        <select id="export-size"></select>
+      </label>
+      <div class="custom-size" id="custom-size" hidden>
+        <input id="export-w" type="number" inputmode="numeric" aria-label="width" />
+        <span>×</span>
+        <input id="export-h" type="number" inputmode="numeric" aria-label="height" />
+      </div>
+      <button id="export-run" class="btn">Render &amp; download</button>
+      <span id="export-progress" role="status" aria-live="polite"></span>
     </div>
     <section class="gallery">
       <h2>Gallery</h2>

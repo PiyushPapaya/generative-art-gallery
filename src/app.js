@@ -9,6 +9,7 @@ import { initGallery } from './gallery.js';
 import { GENERATORS } from './generators/index.js';
 import { MOTION_MODES } from './motion.js';
 import { recordWebM, webmSupported, downloadBlob } from './capture/webm.js';
+import { SIZE_PRESETS, clampSize } from './export.js';
 
 const state = { params: defaultParams(), engine: null, p: null };
 const inputs = {}; // name -> DOM element
@@ -31,33 +32,82 @@ function restart() {
   state.engine.setParams(state.params);
 }
 
-function wireExport() {
-  document.getElementById('export-btn').addEventListener('click', () => {
-    const g = state.engine.renderToSize(state.p.width, state.p.height);
-    state.p.saveCanvas(g, `flowfield-${state.params.seed}`, 'png');
-    g.remove();
+function buildExportPanel() {
+  const sizeSel = document.getElementById('export-size');
+  for (const s of SIZE_PRESETS) {
+    const o = document.createElement('option');
+    o.value = s.id; o.textContent = `${s.label} (${s.w}×${s.h})`;
+    sizeSel.append(o);
+  }
+  const customOpt = document.createElement('option');
+  customOpt.value = 'custom'; customOpt.textContent = 'Custom…';
+  sizeSel.append(customOpt);
+
+  sizeSel.addEventListener('change', () => {
+    document.getElementById('custom-size').hidden = sizeSel.value !== 'custom';
   });
 }
 
-function wireWebM() {
-  const btn = document.getElementById('webm-btn');
-  if (!webmSupported()) { btn.disabled = true; btn.textContent = 'WebM unsupported'; return; }
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    const canvas = state.p.canvas;
-    const loopFrames = state.engine.loopLength();
-    const seekable = state.engine.motion.seekable && loopFrames > 0;
-    state.p.noLoop();
-    const blob = await recordWebM(canvas, seekable
-      ? { fps: 30, totalFrames: loopFrames, driveFrame: (i) => state.engine.seek(i),
-          onProgress: (x) => { btn.textContent = `Capturing ${Math.round(x * 100)}%`; } }
-      : { fps: 30, durationMs: 5000,
-          onProgress: (x) => { btn.textContent = `Capturing ${Math.round(x * 100)}%`; } });
-    downloadBlob(blob, `flowfield-${state.params.seed}.webm`);
-    btn.textContent = 'Export WebM';
-    btn.disabled = false;
-    state.p.loop();
+function resolveExportSize() {
+  const id = document.getElementById('export-size').value;
+  if (id === 'custom') {
+    return clampSize(document.getElementById('export-w').value,
+                     document.getElementById('export-h').value);
+  }
+  const preset = SIZE_PRESETS.find((s) => s.id === id);
+  return { w: preset.w, h: preset.h };
+}
+
+function wireExportPanel() {
+  const trigger = document.getElementById('export-btn');
+  const panel = document.getElementById('export-panel');
+  trigger.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+
+  const progress = document.getElementById('export-progress');
+  document.getElementById('export-run').addEventListener('click', async () => {
+    const { w, h } = resolveExportSize();
+    const format = document.getElementById('export-format').value;
+    if (format === 'png') {
+      progress.textContent = 'Rendering…';
+      await new Promise((r) => setTimeout(r, 0));
+      const g = state.engine.renderToSize(w, h);
+      state.p.saveCanvas(g, `flowfield-${state.params.seed}-${w}x${h}`, 'png');
+      g.remove();
+      progress.textContent = 'Saved';
+    } else {
+      await runWebMExport(w, h, progress);
+    }
+    setTimeout(() => { progress.textContent = ''; }, 1500);
   });
+}
+
+async function runWebMExport(w, h, progress) {
+  if (!webmSupported()) { progress.textContent = 'WebM unsupported'; return; }
+  const loopFrames = state.engine.loopLength();
+  const seekable = state.engine.motion.seekable && loopFrames > 0;
+
+  if (seekable) {
+    const g = state.p.createGraphics(w, h);
+    const { getGenerator } = await import('./generators/index.js');
+    const Gen = getGenerator(state.params.generator).ctor;
+    const field = new Gen(g, state.params);
+    const tmp = { field, params: state.params, frame: 0 };
+    const blob = await recordWebM(g.elt, {
+      fps: 30, totalFrames: loopFrames,
+      driveFrame: (i) => state.engine.motion.renderFrame(tmp, i),
+      onProgress: (x) => { progress.textContent = `Capturing ${Math.round(x * 100)}%`; },
+    });
+    downloadBlob(blob, `flowfield-${state.params.seed}-${w}x${h}.webm`);
+    g.remove();
+  } else {
+    state.p.noLoop();
+    const blob = await recordWebM(state.p.canvas, {
+      fps: 30, durationMs: 5000,
+      onProgress: (x) => { progress.textContent = `Capturing ${Math.round(x * 100)}%`; },
+    });
+    downloadBlob(blob, `flowfield-${state.params.seed}.webm`);
+    state.p.loop();
+  }
 }
 
 function wireShare() {
@@ -230,8 +280,8 @@ const sketch = (p) => {
     buildControls();
     syncControls();
     wireShare();
-    wireExport();
-    wireWebM();
+    buildExportPanel();
+    wireExportPanel();
     initGallery(p, (params) => {
       state.params = params;
       syncControls();
