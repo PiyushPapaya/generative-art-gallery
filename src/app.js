@@ -163,4 +163,19 @@ const sketch = (p) => {
   };
 };
 
-new p5(sketch);
+if (typeof p5 === 'undefined') {
+  // p5 is loaded from a CDN; if a network/proxy/adblock blocks it, fail loudly
+  // instead of leaving a silently-empty canvas + controls.
+  const holder = document.getElementById('canvas-holder');
+  if (holder) {
+    const msg = document.createElement('p');
+    msg.style.cssText = 'padding:24px;color:#9a9aa6;font-size:14px;line-height:1.5;';
+    msg.textContent =
+      'Could not load p5.js from the CDN. Check your network connection ' +
+      '(or any ad/script blocker) and reload.';
+    holder.append(msg);
+  }
+  console.error('p5.js failed to load — aborting sketch initialization.');
+} else {
+  new p5(sketch);
+}
