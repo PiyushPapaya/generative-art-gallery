@@ -154,6 +154,13 @@ const sketch = (p) => {
     if (state.field.done) { p.noLoop(); return; }
     for (let i = 0; i < 4 && !state.field.done; i++) state.field.step();
   };
+  p.windowResized = () => {
+    const holder = document.getElementById('canvas-holder');
+    const size = Math.min(holder.clientWidth || 600, 800);
+    p.resizeCanvas(size, size);
+    state.field.setParams(state.params); // re-render at the new size (still deterministic)
+    p.loop();
+  };
 };
 
 new p5(sketch);
