@@ -10,6 +10,15 @@ import { initGallery } from './gallery.js';
 const state = { params: defaultParams(), field: null, p: null };
 const inputs = {}; // name -> DOM element
 
+// Re-trigger a one-shot CSS animation by removing the class, forcing a reflow,
+// then re-adding it. Keeps delight touches replayable on every action.
+function replayAnim(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth; // reflow
+  el.classList.add(cls);
+}
+
 function writeUrl() {
   history.replaceState(null, '', encodeParams(state.params));
 }
@@ -37,7 +46,8 @@ function wireShare() {
     } catch {
       status.textContent = 'copy this URL from the address bar';
     }
-    setTimeout(() => { status.textContent = ''; }, 2000);
+    replayAnim(status, 'show');
+    setTimeout(() => { status.textContent = ''; status.classList.remove('show'); }, 2000);
   });
 }
 
@@ -102,6 +112,7 @@ function makeSeedRow() {
   btn.addEventListener('click', () => {
     state.params.seed = randomSeedValue();
     code.textContent = state.params.seed;
+    replayAnim(code, 'flash');
     restart();
   });
   inputs.seed = { code };

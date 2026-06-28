@@ -168,6 +168,21 @@ select, .btn {
   padding: 8px 10px; border-radius: 10px;
 }
 
+/* Feedback flourishes — transform/opacity only, one-shot, non-blocking */
+@keyframes pop-in {
+  0%   { opacity: 0; transform: translateY(3px) scale(0.94); }
+  55%  { opacity: 1; transform: translateY(0)   scale(1.06); }
+  100% { opacity: 1; transform: none; }
+}
+#share-status.show { animation: pop-in 320ms var(--ease-out); }
+
+@keyframes seed-flash {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.seed-row code.flash { animation: seed-flash 460ms var(--ease-out); }
+
 /* Entrance: gentle staggered fade-up (decorative, transform/opacity only) */
 @keyframes fade-up { to { opacity: 1; transform: none; } }
 .reveal { opacity: 0; transform: translateY(12px); animation: fade-up 600ms var(--ease-out) forwards; }
