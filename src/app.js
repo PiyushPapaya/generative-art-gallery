@@ -1,11 +1,13 @@
 // src/app.js
 import {
   defaultParams, clampParams, decodeParams, encodeParams,
-  PARAM_SCHEMA, SEED, randomSeedValue,
+  PARAM_SCHEMA, SEED, randomSeedValue, MOTION_SCHEMA,
 } from './params.js';
 import { PALETTES } from './palettes.js';
 import { Renderer } from './engine.js';
 import { initGallery } from './gallery.js';
+import { GENERATORS } from './generators/index.js';
+import { MOTION_MODES } from './motion.js';
 
 const state = { params: defaultParams(), engine: null, p: null };
 const inputs = {}; // name -> DOM element
@@ -78,6 +80,24 @@ function makeSlider(name, spec) {
   return wrap;
 }
 
+function makeSelectRow(labelText, ariaName, options, currentValue, onChange) {
+  const wrap = document.createElement('div');
+  wrap.className = 'ctl';
+  const label = document.createElement('label');
+  label.textContent = labelText;
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', ariaName);
+  for (const opt of options) {
+    const o = document.createElement('option');
+    o.value = opt.value; o.textContent = opt.label;
+    select.append(o);
+  }
+  select.value = currentValue;
+  select.addEventListener('change', () => onChange(select.value));
+  wrap.append(label, select);
+  return { wrap, select };
+}
+
 function makePaletteDropdown() {
   const wrap = document.createElement('div');
   wrap.className = 'ctl';
@@ -128,8 +148,36 @@ function buildControls() {
   const host = document.getElementById('controls');
   host.innerHTML = '';
   host.append(makeSeedRow());
+
+  const gen = makeSelectRow('generator', 'generator',
+    GENERATORS.map((g) => ({ value: g.id, label: g.label })),
+    state.params.generator, (v) => { state.params.generator = v; restart(); });
+  inputs.generator = { input: gen.select };
+  host.append(gen.wrap);
+
+  const motion = makeSelectRow('motion', 'motion',
+    MOTION_MODES.map((m) => ({ value: m.id, label: m.label })),
+    state.params.motion, (v) => { state.params.motion = v; refreshMotionSliders(); restart(); });
+  inputs.motion = { input: motion.select };
+  host.append(motion.wrap);
+
   for (const name in PARAM_SCHEMA) host.append(makeSlider(name, PARAM_SCHEMA[name]));
   host.append(makePaletteDropdown());
+
+  const motionHost = document.createElement('div');
+  motionHost.id = 'motion-controls';
+  host.append(motionHost);
+  refreshMotionSliders();
+}
+
+// Show fadeAmount only for flow, breatheSpeed only for breathe.
+function refreshMotionSliders() {
+  const host = document.getElementById('motion-controls');
+  if (!host) return;
+  host.innerHTML = '';
+  const m = state.params.motion;
+  if (m === 'flow') host.append(makeSlider('fadeAmount', MOTION_SCHEMA.fadeAmount));
+  if (m === 'breathe') host.append(makeSlider('breatheSpeed', MOTION_SCHEMA.breatheSpeed));
 }
 
 // Push state.params back into every control (used by gallery/URL load later).
@@ -141,6 +189,8 @@ function syncControls() {
     }
   }
   if (inputs.paletteId) inputs.paletteId.input.value = state.params.paletteId;
+  if (inputs.generator) inputs.generator.input.value = state.params.generator;
+  if (inputs.motion) inputs.motion.input.value = state.params.motion;
   if (inputs.seed) inputs.seed.code.textContent = state.params.seed;
 }
 
