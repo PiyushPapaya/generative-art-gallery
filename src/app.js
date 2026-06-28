@@ -48,6 +48,11 @@ function buildExportPanel() {
   sizeSel.addEventListener('change', () => {
     document.getElementById('custom-size').hidden = sizeSel.value !== 'custom';
   });
+
+  if (!webmSupported()) {
+    const opt = document.querySelector('#export-format option[value="webm"]');
+    if (opt) { opt.disabled = true; opt.textContent = 'Animation (WebM — unsupported)'; }
+  }
 }
 
 function resolveExportSize() {
