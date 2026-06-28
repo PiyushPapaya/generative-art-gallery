@@ -4,10 +4,10 @@ import {
   PARAM_SCHEMA, SEED, randomSeedValue,
 } from './params.js';
 import { PALETTES } from './palettes.js';
-import { FlowField } from './sketch.js';
+import { Renderer } from './engine.js';
 import { initGallery } from './gallery.js';
 
-const state = { params: defaultParams(), field: null, p: null };
+const state = { params: defaultParams(), engine: null, p: null };
 const inputs = {}; // name -> DOM element
 
 // Re-trigger a one-shot CSS animation by removing the class, forcing a reflow,
@@ -25,13 +25,14 @@ function writeUrl() {
 
 function restart() {
   writeUrl();
-  state.field.setParams(state.params);
-  state.p.loop();
+  state.engine.setParams(state.params);
 }
 
 function wireExport() {
   document.getElementById('export-btn').addEventListener('click', () => {
-    state.p.saveCanvas(`flowfield-${state.params.seed}`, 'png');
+    const g = state.engine.renderToSize(state.p.width, state.p.height);
+    state.p.saveCanvas(g, `flowfield-${state.params.seed}`, 'png');
+    g.remove();
   });
 }
 
@@ -153,7 +154,7 @@ const sketch = (p) => {
     state.params = window.location.hash
       ? decodeParams(window.location.hash)
       : defaultParams();
-    state.field = new FlowField(p, state.params);
+    state.engine = new Renderer(p, state.params);
     buildControls();
     syncControls();
     wireShare();
@@ -165,15 +166,13 @@ const sketch = (p) => {
     });
   };
   p.draw = () => {
-    if (state.field.done) { p.noLoop(); return; }
-    for (let i = 0; i < 4 && !state.field.done; i++) state.field.step();
+    state.engine.tick();
   };
   p.windowResized = () => {
     const holder = document.getElementById('canvas-holder');
     const size = Math.min(holder.clientWidth || 600, 800);
     p.resizeCanvas(size, size);
-    state.field.setParams(state.params); // re-render at the new size (still deterministic)
-    p.loop();
+    state.engine.setParams(state.params); // re-render at the new size
   };
 };
 
