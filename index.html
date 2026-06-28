@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Generative Art Gallery</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23050506'/%3E%3Cpath d='M2 11 Q5 4 8 8 T14 6' stroke='%23ff4e00' stroke-width='1.5' fill='none'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script
+    src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"
+    integrity="sha384-6Twx1hAeKnwfOYJAHtYeJETRiGD5pRPkjjh0pVbG1QoesncjOpw5e75Y1kOkXeRI"
+    crossorigin="anonymous"></script>
+</head>
+<body>
+  <main>
+    <span class="eyebrow reveal reveal-1">Generative · p5.js · seeded</span>
+    <h1 class="reveal reveal-1">Generative Art Gallery</h1>
+    <p class="lede reveal reveal-2">
+      Drag the sliders, roll a seed, share the link. Every image is a pure
+      function of its seed — the URL regenerates it exactly, anywhere.
+    </p>
+    <div class="actions reveal reveal-3">
+      <button id="share-btn" class="btn">
+        Share
+        <span class="icon" aria-hidden="true">↗</span>
+      </button>
+      <button id="export-btn" class="btn">Export…</button>
+      <button id="fs-btn" class="btn">Fullscreen</button>
+      <span id="share-status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="stage reveal reveal-3">
+      <div class="canvas-shell">
+        <div id="canvas-holder"></div>
+      </div>
+      <aside id="controls"></aside>
+    </div>
+    <div id="export-panel" class="export-panel" hidden>
+      <label>Format
+        <select id="export-format">
+          <option value="png">Image (PNG)</option>
+          <option value="webm">Animation (WebM)</option>
+          <option value="gif">Animated GIF</option>
+          <option value="pngzip">PNG sequence (ZIP)</option>
+        </select>
+      </label>
+      <label>Size
+        <select id="export-size"></select>
+      </label>
+      <div class="custom-size" id="custom-size" hidden>
+        <input id="export-w" type="number" inputmode="numeric" aria-label="width" />
+        <span>×</span>
+        <input id="export-h" type="number" inputmode="numeric" aria-label="height" />
+      </div>
+      <button id="export-run" class="btn">Render &amp; download</button>
+      <span id="export-progress" role="status" aria-live="polite"></span>
+    </div>
+    <section class="gallery">
+      <h2>Gallery</h2>
+      <div id="gallery-strip"></div>
+    </section>
+  </main>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
