@@ -7,7 +7,8 @@ export const SIZE_PRESETS = [
   { id: '4k',          label: '4K',            w: 3840, h: 2160 },
   { id: 'phone',       label: 'Phone',         w: 1080, h: 2340 },
   { id: 'square',      label: 'Square',        w: 2048, h: 2048 },
-  // Phase 2 adds ultrawide (3440x1440) and tablet (2048x2732).
+  { id: 'ultrawide',   label: 'Ultrawide',     w: 3440, h: 1440 },
+  { id: 'tablet',      label: 'Tablet',        w: 2048, h: 2732 },
 ];
 
 function clampDim(v) {

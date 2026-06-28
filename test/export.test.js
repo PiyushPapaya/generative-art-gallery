@@ -14,3 +14,9 @@ test('clampSize rejects junk and clamps to bounds', () => {
   assert.deepEqual(clampSize(99999, 99999), { w: MAX_DIM, h: MAX_DIM });
   assert.deepEqual(clampSize(1920, 1080), { w: 1920, h: 1080 });
 });
+
+test('phase-2 presets add ultrawide and tablet', () => {
+  const byId = Object.fromEntries(SIZE_PRESETS.map((s) => [s.id, s]));
+  assert.deepEqual([byId.ultrawide.w, byId.ultrawide.h], [3440, 1440]);
+  assert.deepEqual([byId.tablet.w, byId.tablet.h], [2048, 2732]);
+});
