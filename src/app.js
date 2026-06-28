@@ -19,6 +19,12 @@ function restart() {
   state.p.loop();
 }
 
+function wireExport() {
+  document.getElementById('export-btn').addEventListener('click', () => {
+    state.p.saveCanvas(`flowfield-${state.params.seed}`, 'png');
+  });
+}
+
 function wireShare() {
   const btn = document.getElementById('share-btn');
   const status = document.getElementById('share-status');
@@ -136,6 +142,7 @@ const sketch = (p) => {
     buildControls();
     syncControls();
     wireShare();
+    wireExport();
   };
   p.draw = () => {
     if (state.field.done) { p.noLoop(); return; }
