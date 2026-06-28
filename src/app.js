@@ -64,6 +64,7 @@ function makeSlider(name, spec) {
   input.type = 'range';
   input.min = spec.min; input.max = spec.max;
   input.step = spec.int ? 1 : 0.001;
+  input.setAttribute('aria-label', name); // associate the visible label for AT
   input.value = state.params[name];
   val.textContent = state.params[name];
   input.addEventListener('input', () => {
@@ -82,6 +83,7 @@ function makePaletteDropdown() {
   const label = document.createElement('label');
   label.textContent = 'palette';
   const select = document.createElement('select');
+  select.setAttribute('aria-label', 'palette');
   PALETTES.forEach((p, i) => {
     const opt = document.createElement('option');
     opt.value = i; opt.textContent = p.name;
@@ -146,6 +148,7 @@ const sketch = (p) => {
     const holder = document.getElementById('canvas-holder');
     const size = Math.min(holder.clientWidth || 600, 800);
     p.createCanvas(size, size).parent(holder);
+    p.describe('Generative flow-field artwork rendered from the current seed and parameters.');
     state.p = p;
     state.params = window.location.hash
       ? decodeParams(window.location.hash)
