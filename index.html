@@ -17,8 +17,18 @@
 </head>
 <body>
   <main>
-    <h1>Generative Art Gallery</h1>
-    <div id="canvas-holder"></div>
+    <span class="eyebrow reveal reveal-1">Generative · p5.js · seeded</span>
+    <h1 class="reveal reveal-1">Generative Art Gallery</h1>
+    <p class="lede reveal reveal-2">
+      Drag the sliders, roll a seed, share the link. Every image is a pure
+      function of its seed — the URL regenerates it exactly, anywhere.
+    </p>
+    <div class="stage reveal reveal-3">
+      <div class="canvas-shell">
+        <div id="canvas-holder"></div>
+      </div>
+      <aside id="controls"></aside>
+    </div>
   </main>
   <script type="module" src="src/app.js"></script>
 </body>

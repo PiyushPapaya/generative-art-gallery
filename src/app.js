@@ -1,8 +1,106 @@
 // src/app.js
-import { defaultParams } from './params.js';
+import {
+  defaultParams, clampParams, PARAM_SCHEMA, SEED, randomSeedValue,
+} from './params.js';
+import { PALETTES } from './palettes.js';
 import { FlowField } from './sketch.js';
 
 const state = { params: defaultParams(), field: null, p: null };
+const inputs = {}; // name -> DOM element
+
+function restart() {
+  state.field.setParams(state.params);
+  state.p.loop();
+}
+
+function makeSlider(name, spec) {
+  const wrap = document.createElement('div');
+  wrap.className = 'ctl';
+  const label = document.createElement('label');
+  const text = document.createElement('span');
+  const val = document.createElement('span');
+  val.className = 'val';
+  text.textContent = name;
+  label.append(text, val);
+  const input = document.createElement('input');
+  input.type = 'range';
+  input.min = spec.min; input.max = spec.max;
+  input.step = spec.int ? 1 : 0.001;
+  input.value = state.params[name];
+  val.textContent = state.params[name];
+  input.addEventListener('input', () => {
+    state.params[name] = spec.int ? Math.round(+input.value) : +input.value;
+    val.textContent = state.params[name];
+    restart();
+  });
+  inputs[name] = { input, val };
+  wrap.append(label, input);
+  return wrap;
+}
+
+function makePaletteDropdown() {
+  const wrap = document.createElement('div');
+  wrap.className = 'ctl';
+  const label = document.createElement('label');
+  label.textContent = 'palette';
+  const select = document.createElement('select');
+  PALETTES.forEach((p, i) => {
+    const opt = document.createElement('option');
+    opt.value = i; opt.textContent = p.name;
+    select.append(opt);
+  });
+  select.value = state.params.paletteId;
+  select.addEventListener('change', () => {
+    state.params.paletteId = +select.value;
+    restart();
+  });
+  inputs.paletteId = { input: select };
+  wrap.append(label, select);
+  return wrap;
+}
+
+function makeSeedRow() {
+  const wrap = document.createElement('div');
+  wrap.className = 'ctl';
+  const label = document.createElement('label');
+  label.textContent = 'seed';
+  const row = document.createElement('div');
+  row.className = 'seed-row';
+  const code = document.createElement('code');
+  code.textContent = state.params.seed;
+  const btn = document.createElement('button');
+  btn.className = 'btn'; btn.textContent = 'Randomize';
+  btn.style.width = 'auto';
+  btn.addEventListener('click', () => {
+    state.params.seed = randomSeedValue();
+    code.textContent = state.params.seed;
+    restart();
+  });
+  inputs.seed = { code };
+  row.append(code, btn);
+  wrap.append(label, row);
+  return wrap;
+}
+
+function buildControls() {
+  const host = document.getElementById('controls');
+  host.innerHTML = '';
+  host.append(makeSeedRow());
+  for (const name in PARAM_SCHEMA) host.append(makeSlider(name, PARAM_SCHEMA[name]));
+  host.append(makePaletteDropdown());
+}
+
+// Push state.params back into every control (used by gallery/URL load later).
+function syncControls() {
+  for (const name in PARAM_SCHEMA) {
+    if (inputs[name]) {
+      inputs[name].input.value = state.params[name];
+      if (inputs[name].val) inputs[name].val.textContent = state.params[name];
+    }
+  }
+  if (inputs.paletteId) inputs.paletteId.input.value = state.params.paletteId;
+  if (inputs.seed) inputs.seed.code.textContent = state.params.seed;
+}
 
 const sketch = (p) => {
   p.setup = () => {
@@ -10,7 +108,10 @@ const sketch = (p) => {
     const size = Math.min(holder.clientWidth || 600, 800);
     p.createCanvas(size, size).parent(holder);
     state.p = p;
+    state.params = clampParams(state.params);
     state.field = new FlowField(p, state.params);
+    buildControls();
+    syncControls();
   };
   p.draw = () => {
     if (state.field.done) { p.noLoop(); return; }
